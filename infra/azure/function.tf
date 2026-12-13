@@ -34,7 +34,9 @@ resource "azurerm_function_app_flex_consumption" "thumbnail" {
     AZURE_CLIENT_ID = azurerm_user_assigned_identity.workload["function"].client_id
     UPLOAD_QUEUE    = azurerm_storage_queue.uploads.name
 
-    # Identity-based connections: no storage keys.
+    # Identity-based connections: no storage keys. The empty value stops the provider
+    # from adding a key-based connection string that would override the identity.
+    AzureWebJobsStorage              = ""
     AzureWebJobsStorage__accountName = azurerm_storage_account.photos.name
     AzureWebJobsStorage__credential  = "managedidentity"
     AzureWebJobsStorage__clientId    = azurerm_user_assigned_identity.workload["function"].client_id
