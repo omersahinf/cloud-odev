@@ -4,7 +4,7 @@ A small private photo gallery that runs on **Azure and Google Cloud**. Users sig
 get thumbnails created automatically and share a single photo with a link that expires after 24 hours.
 
 - **Live app:** https://blue-river-0c4b1710f.5.azurestaticapps.net
-- **Demo video:** _TODO: add the link_
+- **Demo video:** https://www.youtube.com/watch?v=F0fJrBhFiQ8
 
 ## Architecture
 
