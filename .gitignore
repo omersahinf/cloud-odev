@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.zip
+.env
+.env.*
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+.DS_Store
+local.settings.json

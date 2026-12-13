@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloud Gallery</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">Cloud Gallery</a>
+    <div id="account" hidden><span id="user-name"></span><button id="sign-out" class="quiet">Sign out</button></div>
+  </header>
+  <main>
+    <p id="message" role="status" hidden></p>
+    <section id="welcome" hidden>
+      <h1>Your photos, kept private</h1>
+      <p>Upload photos, keep them in one place and share single photos with a link that expires after 24 hours.</p>
+      <button id="sign-in">Sign in with Microsoft</button>
+    </section>
+    <section id="gallery" hidden>
+      <form id="upload-form">
+        <label>Photo<input id="file" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+        <label>Title<input id="title" maxlength="80" required></label>
+        <button id="upload">Upload</button>
+      </form>
+      <p id="empty" hidden>No photos yet. Upload your first one above.</p>
+      <ul id="photos"></ul>
+    </section>
+    <section id="shared" hidden><h1 id="shared-title"></h1><img id="shared-photo" alt=""></section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

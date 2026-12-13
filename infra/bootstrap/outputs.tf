@@ -1,0 +1,13 @@
+output "state_storage_account" { value = azurerm_storage_account.state.name }
+output "ci_client_id" { value = azurerm_user_assigned_identity.ci.client_id }
+output "ci_principal_id" { value = azurerm_user_assigned_identity.ci.principal_id }
+output "admin_object_id" { value = data.azurerm_client_config.current.object_id }
+output "tenant_id" { value = var.tenant_id }
+output "web_client_id" { value = azuread_application.web.client_id }
+output "api_client_id" { value = azuread_application.api.client_id }
+output "api_scope" { value = "${azuread_application_identifier_uri.api.identifier_uri}/access_as_user" }
+output "gcp_federation_audience" { value = azuread_application_identifier_uri.gcp_federation.identifier_uri }
+output "gcp_project_id" { value = var.gcp_project_id }
+output "gcp_project_number" { value = data.google_project.this.number }
+output "gcp_ci_provider" { value = google_iam_workload_identity_pool_provider.github.name }
+output "gcp_ci_service_account" { value = google_service_account.ci.email }

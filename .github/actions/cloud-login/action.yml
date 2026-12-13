@@ -1,0 +1,23 @@
+name: Cloud login
+description: Signs in to Azure and Google Cloud with the GitHub OIDC token. No stored credentials.
+inputs:
+  azure-client-id: { required: true, description: Managed identity client id }
+  azure-tenant-id: { required: true, description: Entra tenant id }
+  azure-subscription-id: { required: true, description: Azure subscription id }
+  gcp-provider: { required: true, description: Workload identity provider }
+  gcp-service-account: { required: true, description: Terraform service account }
+runs:
+  using: composite
+  steps:
+    - uses: azure/login@v3
+      with:
+        client-id: ${{ inputs.azure-client-id }}
+        tenant-id: ${{ inputs.azure-tenant-id }}
+        subscription-id: ${{ inputs.azure-subscription-id }}
+    - uses: google-github-actions/auth@v3
+      with:
+        workload_identity_provider: ${{ inputs.gcp-provider }}
+        service_account: ${{ inputs.gcp-service-account }}
+    - uses: hashicorp/setup-terraform@v4
+      with:
+        terraform_wrapper: false

@@ -1,0 +1,64 @@
+name: Pull request
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  plan:
+    needs: checks
+    # Pull requests from forks get no OIDC token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [azure, gcp]
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_state_storage_account: ${{ vars.STATE_STORAGE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/cloud-login
+        with:
+          azure-client-id: ${{ vars.AZURE_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          gcp-provider: ${{ vars.GCP_PROVIDER }}
+          gcp-service-account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - name: Terraform plan
+        working-directory: infra/${{ matrix.stack }}
+        run: |
+          set -o pipefail
+          terraform init -input=false -backend-config=../backend.hcl \
+            -backend-config="storage_account_name=$TF_VAR_state_storage_account" \
+            -backend-config="key=${{ matrix.stack }}.tfstate"
+          terraform plan -input=false -lock=false -no-color | tee "$RUNNER_TEMP/plan.txt"
+      - name: Show the plan on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo '### Terraform plan: ${{ matrix.stack }}'
+            echo '<details><summary>Show plan</summary>'
+            echo
+            echo '```'
+            grep -vE 'Refreshing state|Reading\.\.\.|Read complete' "$RUNNER_TEMP/plan.txt" | head -c 60000
+            echo '```'
+            echo '</details>'
+          } > "$RUNNER_TEMP/comment.md"
+          cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment ${{ github.event.pull_request.number }} --body-file "$RUNNER_TEMP/comment.md"
