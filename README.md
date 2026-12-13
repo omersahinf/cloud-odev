@@ -137,13 +137,23 @@ billing account, so a budget cannot be created there, and no cost can occur eith
 | Static Web Apps, Container Apps, Functions, Log Analytics | USD 0 within the free quotas |
 | Firestore | USD 0 (free quota, no billing account) |
 
-**Actual cost:** _TODO: add the screenshot from Azure Cost Management_
+**Actual cost: USD 0.01** so far, for the container registry (`galleryvlhtmh`, resource group `cloud-odev`). The
+screenshot was taken on 13 December 2026, the day the resources were created. Azure reports costs with a delay, so the
+final amount for that day will be higher, close to the daily estimate above.
+
+![Azure Cost Management: cost per resource](docs/actual-cost.png)
+
+The other rows belong to unrelated resources in the same Azure subscription. The budget covers the whole subscription,
+so its total (USD 0.35 at that time) includes them too. Google Cloud cost nothing, because the project has no billing
+account.
 
 ## Team
 
-_TODO: name and contribution of each member_
+Individual project by **Ömer Faruk Şahin** (20240808011).
 
-## What we would improve
+Contribution: cloud and analytics accounts, testing of the live application, the merge to `main`, and the demo video.
+
+## What I would improve
 
 - Separate pipeline identities: a read-only one for `plan` and one with write access for `apply`.
 - A custom domain and a private network between the API and the storage account.
