@@ -1,0 +1,112 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_state_storage_account: ${{ vars.STATE_STORAGE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: ./.github/actions/cloud-login
+        with:
+          azure-client-id: ${{ vars.AZURE_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          gcp-provider: ${{ vars.GCP_PROVIDER }}
+          gcp-service-account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Terraform apply (Azure, then Google Cloud)
+        run: |
+          for stack in azure gcp; do
+            terraform -chdir=infra/$stack init -input=false -backend-config=../backend.hcl \
+              -backend-config="storage_account_name=$TF_VAR_state_storage_account" \
+              -backend-config="key=$stack.tfstate"
+            terraform -chdir=infra/$stack apply -input=false -auto-approve
+          done
+
+      - name: Read stack outputs
+        id: stack
+        run: |
+          for name in resource_group web_app_name web_url api_app_name api_url registry function_name; do
+            echo "$name=$(terraform -chdir=infra/azure output -raw $name)" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Deploy the API
+        env:
+          IMAGE: ${{ steps.stack.outputs.registry }}/photo-api:${{ github.sha }}
+          REGISTRY: ${{ steps.stack.outputs.registry }}
+          APP: ${{ steps.stack.outputs.api_app_name }}
+          GROUP: ${{ steps.stack.outputs.resource_group }}
+        run: |
+          az acr login --name "${REGISTRY%%.*}"
+          docker build -f app/api/Dockerfile -t "$IMAGE" app
+          docker push "$IMAGE"
+          az containerapp update --name "$APP" --resource-group "$GROUP" --image "$IMAGE" --output none
+
+      - name: Deploy the function
+        env:
+          APP: ${{ steps.stack.outputs.function_name }}
+          GROUP: ${{ steps.stack.outputs.resource_group }}
+        working-directory: app/function
+        run: |
+          npm ci
+          npm run build
+          npm prune --omit=dev
+          zip -qr "$RUNNER_TEMP/function.zip" host.json package.json dist node_modules
+          az functionapp deployment source config-zip --name "$APP" --resource-group "$GROUP" \
+            --src "$RUNNER_TEMP/function.zip" --output none
+
+      - name: Deploy the web app
+        env:
+          APP: ${{ steps.stack.outputs.web_app_name }}
+          GROUP: ${{ steps.stack.outputs.resource_group }}
+          VITE_API_URL: ${{ steps.stack.outputs.api_url }}
+          VITE_API_SCOPE: ${{ vars.ENTRA_API_SCOPE }}
+          VITE_ENTRA_CLIENT_ID: ${{ vars.ENTRA_WEB_CLIENT_ID }}
+          VITE_ENTRA_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          VITE_GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+        working-directory: app/web
+        run: |
+          npm ci
+          npm run build
+          # The deployment token is read at run time and is never stored in GitHub.
+          SWA_CLI_DEPLOYMENT_TOKEN=$(az staticwebapp secrets list --name "$APP" --resource-group "$GROUP" \
+            --query properties.apiKey --output tsv)
+          echo "::add-mask::$SWA_CLI_DEPLOYMENT_TOKEN"
+          export SWA_CLI_DEPLOYMENT_TOKEN
+          npx --yes @azure/static-web-apps-cli@2 deploy dist --env production
+
+      - name: Smoke test
+        env:
+          API_URL: ${{ steps.stack.outputs.api_url }}
+          WEB_URL: ${{ steps.stack.outputs.web_url }}
+        run: |
+          curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "$API_URL/healthz"
+          curl --fail --silent --show-error --output /dev/null "$WEB_URL"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$API_URL/api/photos")" = 401
+          echo "Live at $WEB_URL" >> "$GITHUB_STEP_SUMMARY"

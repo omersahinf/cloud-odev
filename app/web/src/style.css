@@ -1,0 +1,25 @@
+:root { color-scheme: light dark; --bg: light-dark(#f7f6f3, #17181a); --card: light-dark(#fff, #222427); --text: light-dark(#1d1f21, #ececea); --soft: light-dark(#62666b, #a5a9ae); --line: light-dark(#dddad3, #37393d); --accent: light-dark(#0b5f58, #6cc9bf); --on-accent: light-dark(#fff, #10211f); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem clamp(1rem, 4vw, 3rem); border-bottom: 1px solid var(--line); }
+.brand { color: inherit; font-weight: 700; text-decoration: none; }
+#account { display: flex; gap: 1rem; align-items: center; color: var(--soft); }
+main { max-width: 1100px; margin: auto; padding: 2rem clamp(1rem, 4vw, 3rem); }
+#welcome { max-width: 34rem; padding: 10vh 0; }
+h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1.15; margin: 0 0 1rem; text-wrap: balance; }
+button { font: inherit; font-weight: 600; padding: .6rem 1.1rem; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+button.quiet { background: none; border-color: var(--line); color: var(--text); font-weight: 400; padding: .35rem .75rem; }
+button:disabled { opacity: .55; cursor: progress; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#upload-form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+label { display: grid; gap: .3rem; flex: 1 1 14rem; color: var(--soft); font-size: .9rem; }
+input { font: inherit; width: 100%; padding: .55rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); }
+#photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.25rem; }
+#photos li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.frame { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--line); color: var(--soft); }
+.frame img { width: 100%; height: 100%; object-fit: cover; }
+.info { padding: .75rem; display: grid; gap: .6rem; overflow-wrap: anywhere; }
+.actions { display: flex; gap: .5rem; }
+#message { padding: .7rem 1rem; border-left: 3px solid var(--accent); background: var(--card); overflow-wrap: anywhere; }
+#shared-photo { max-width: 100%; border-radius: 8px; }
